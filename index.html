@@ -987,6 +987,7 @@
       const BEARER_ADMIN_PIN = '2004';
       const DEFAULT_FIREBASE_DB_URL = 'https://rawlathul-jamiah-oba-a7258-default-rtdb.firebaseio.com';
       const DEFAULT_FIREBASE_PATH = 'rawlathul_jamia_ppa';
+      const AUTO_SYNC_INTERVAL_MS = 8000;
 
       const MONTHS_2027 = [
         { idx: '01', ta: 'ஜன', en: 'Jan', ar: 'يناير' },
@@ -1355,7 +1356,8 @@
           firebaseDbUrl: DEFAULT_FIREBASE_DB_URL,
           firebasePath: DEFAULT_FIREBASE_PATH,
           lastCloudSync: '',
-          cloudStatus: 'Firebase Ready',
+          lastRemoteUpdatedAt: '',
+          cloudStatus: 'Firebase Auto-Sync',
         },
         members: [
           {
@@ -1503,7 +1505,7 @@
 
       const I18N = {
         ta: {
-          localSync: 'Firebase Sync',
+          localSync: 'Auto Sync',
           loginHeading: 'உறுப்பினர் உள்நுழைவு | Member Login',
           loginSub: 'உங்கள் பெயர் மற்றும் தொலைபேசி எண்ணை உள்ளிட்டு உள்நுழையவும்',
           nameLabel: 'உங்கள் பெயர் / Full Name *',
@@ -1633,7 +1635,7 @@
           offlineState: 'Offline (Cache)',
         },
         en: {
-          localSync: 'Firebase Sync',
+          localSync: 'Auto Sync',
           loginHeading: 'Member Login | உறுப்பினர் உள்நுழைவு',
           loginSub: 'Enter your name and phone number to sign in',
           nameLabel: 'Full Name *',
@@ -1763,7 +1765,7 @@
           offlineState: 'Offline (Cache)',
         },
         ar: {
-          localSync: 'مزامنة فايربيس',
+          localSync: 'مزامنة تلقائية',
           loginHeading: 'دخول الأعضاء | Member Login',
           loginSub: 'أدخل اسمك ورقم الهاتف لتسجيل الدخول',
           nameLabel: 'الاسم الكامل *',
@@ -2013,6 +2015,8 @@
       let state = loadState();
       saveRawlaStructureToStorage(state.rawlaStructure);
       let toastTimer = null;
+      let isPushingCloud = false;
+      let isPullingCloud = false;
 
       function getSharedSnapshot() {
         return {
@@ -2041,19 +2045,32 @@
           const dbUrl = ((state.syncConfig && state.syncConfig.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
           const nodePath = ((state.syncConfig && state.syncConfig.firebasePath) || DEFAULT_FIREBASE_PATH).trim().replace(/^\/+|\/+$/g, '');
           if (dbUrl && nodePath) {
-            fetch(`${dbUrl}/${nodePath}.json`, {
+            isPushingCloud = true;
+            const stamp = new Date().toISOString();
+            fetch(`${dbUrl}/${nodePath}.json?t=${Date.now()}`, {
               method: 'PUT',
+              cache: 'no-store',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ updatedAt: new Date().toISOString(), state: getSharedSnapshot() }),
+              body: JSON.stringify({ updatedAt: stamp, state: getSharedSnapshot() }),
             })
               .then((res) => {
                 if (res.ok) {
-                  state.syncConfig.cloudStatus = 'Firebase Synced';
+                  state.syncConfig.cloudStatus = 'Auto Sync Live';
+                  state.syncConfig.lastRemoteUpdatedAt = stamp;
                   state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
                   writeStorage(STORAGE_KEY, JSON.stringify(state));
+                  render();
+                } else {
+                  state.syncConfig.cloudStatus = 'Firebase Rule Blocked';
+                  render();
                 }
               })
-              .catch(() => {});
+              .catch(() => {
+                state.syncConfig.cloudStatus = 'Offline Cache';
+              })
+              .finally(() => {
+                isPushingCloud = false;
+              });
           }
 
           if (state.syncConfig && state.syncConfig.supabaseUrl && state.syncConfig.supabaseKey) {
@@ -2974,7 +2991,7 @@
                 <div style="font-size:14px;font-weight:800;color:var(--jamia-deep);">☁️ ${escapeAttr(t('menuSync'))}</div>
                 <button type="button" class="btn" style="padding:5px 9px;border-radius:9px;background:var(--jamia-soft);color:var(--jamia-deep);font-size:11px;font-weight:800;" onclick="window.appActions.setMenuSub(null)">✕</button>
               </div>
-              <div style="font-size:11.5px;color:var(--text-muted);">Local Sync: <strong>${escapeAttr(state.lastSyncedAt)}</strong> • Cloud: <strong>${escapeAttr(state.syncConfig.cloudStatus || 'Firebase Sync')}</strong></div>
+              <div style="font-size:11.5px;color:var(--text-muted);">Local Sync: <strong>${escapeAttr(state.lastSyncedAt)}</strong> • Cloud: <strong>${escapeAttr(state.syncConfig.cloudStatus || 'Auto Sync')}</strong></div>
               <div class="g2">
                 <button type="button" class="btn" style="padding:10px;border-radius:12px;background:var(--jamia-dark);color:#fff;font-size:12px;font-weight:700;" onclick="window.appActions.exportJson()">⬇️ JSON Backup</button>
                 <button type="button" class="btn" style="padding:10px;border-radius:12px;background:#109662;color:#fff;font-size:12px;font-weight:700;" onclick="window.appActions.exportCsv()">📊 CSV Export</button>
@@ -3553,7 +3570,7 @@
             <div class="notice-card" style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;">
                 <span style="font-size:12px;font-weight:800;color:var(--jamia-deep);">Backup, CSV & Google Sheets TSV</span>
-                <span class="pill-tag">${escapeAttr(state.syncConfig.cloudStatus || 'Firebase Sync')}</span>
+                <span class="pill-tag">${escapeAttr(state.syncConfig.cloudStatus || 'Auto Sync')}</span>
               </div>
               <div class="g2">
                 <button type="button" class="btn" style="padding:9px 6px;border-radius:11px;background:var(--jamia-dark);color:#fff;font-size:11px;font-weight:700;" onclick="window.appActions.exportJson()">⬇️ JSON Backup</button>
@@ -3608,7 +3625,7 @@
             </div>
 
             <form class="step-card" style="background:#fff;display:flex;flex-direction:column;gap:8px;" onsubmit="window.appActions.saveFirebaseConfig(event)">
-              <div style="font-size:12.5px;font-weight:800;color:var(--jamia-deep);">2. Firebase Realtime Database Cloud Sync (Auto Active)</div>
+              <div style="font-size:12.5px;font-weight:800;color:var(--jamia-deep);">2. Firebase Realtime Database Auto-Sync (Every 8s)</div>
               <div>
                 <label class="lbl" for="fb-db-url">Firebase Realtime Database URL</label>
                 <input id="fb-db-url" class="inp" type="url" value="${escapeAttr(state.syncConfig.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL)}" placeholder="${escapeAttr(DEFAULT_FIREBASE_DB_URL)}" />
@@ -3625,8 +3642,8 @@
             </form>
 
             <div class="step-card">
-              <div style="font-size:12.5px;font-weight:800;color:var(--jamia-deep);margin-bottom:4px;">3. Free Tier Best Practices</div>
-              <div>Keep photos lightweight, export <strong>JSON + CSV</strong> backups regularly, and keep Admin PIN restricted to authorized committee admins.</div>
+              <div style="font-size:12.5px;font-weight:800;color:var(--jamia-deep);margin-bottom:4px;">3. Firebase Rules Check</div>
+              <div>Make sure your Firebase Realtime Database <strong>Rules</strong> allow read &amp; write (<code>".read": true, ".write": true</code>) so all phones sync automatically.</div>
             </div>
           `;
         }
@@ -4280,10 +4297,9 @@
         syncNow() {
           const now = new Date();
           state.lastSyncedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-          persistState(true);
+          persistState(false);
           window.appActions.pullFromFirebase(false);
           render();
-          showToast('Synced ✓');
         },
         exportJson() {
           try {
@@ -4356,37 +4372,35 @@
               const yr = normalizeGradYear(m);
               const paid = (Array.isArray(m.paidMonths) ? m.paidMonths.length : 0) * monthlyFee;
               const bal = Math.max(0, annualFee - paid);
-              return [m.nameTa, m.nameEn, m.nameAr, yr, `Batch ${yr}`, m.cityTa, m.phone, m.whatsapp, m.professionTa, m.higherStudiesTa, paid, bal].map(
-                (cell) => `"${String(cell || '').replace(/"/g, '""')}"`
-              );
+              return [m.nameTa, m.nameEn, m.nameAr, yr, `Batch ${yr}`, m.cityTa, m.phone, m.whatsapp, m.professionTa, m.higherStudiesTa, paid, bal]
+                .map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`)
+                .join(',');
             });
-            const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `rawlathul-jamia-ppa-members-${Date.now()}.csv`;
+            a.download = `rawlathul-jamia-alims-${Date.now()}.csv`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showToast('CSV Exported ✓');
+            showToast('CSV Downloaded ✓');
           } catch (_e) {
-            showToast('CSV error.');
+            showToast('CSV export error.');
           }
         },
         copySheetsTsv() {
           const { monthlyFee, annualFee } = computeFinance();
-          const lines = [
-            ['Name (TA)', 'Name (EN)', 'Graduation Year', 'Batch', 'City', 'Phone', 'Profession', 'Paid (LKR)', 'Balance (LKR)'].join('\t'),
-            ...getSortedMembers(state.members).map((m) => {
-              const yr = normalizeGradYear(m);
-              const paid = (Array.isArray(m.paidMonths) ? m.paidMonths.length : 0) * monthlyFee;
-              const bal = Math.max(0, annualFee - paid);
-              return [m.nameTa, m.nameEn, yr, `Batch ${yr}`, m.cityTa, m.phone, m.professionTa, paid, bal].join('\t');
-            }),
-          ].join('\n');
-          window.appActions.copyText(lines, 'Google Sheets TSV Copied ✓');
+          const lines = [['Name (TA)', 'Name (EN)', 'Graduation Year', 'City', 'Phone', 'Profession', 'Paid (LKR)', 'Balance (LKR)'].join('\t')];
+          for (const m of getSortedMembers(state.members)) {
+            const yr = normalizeGradYear(m);
+            const paid = (Array.isArray(m.paidMonths) ? m.paidMonths.length : 0) * monthlyFee;
+            const bal = Math.max(0, annualFee - paid);
+            lines.push([m.nameTa, m.nameEn, yr, m.cityTa, m.phone, m.professionTa, paid, bal].join('\t'));
+          }
+          window.appActions.copyText(lines.join('\n'), 'Sheets TSV Copied ✓');
         },
         saveSyncSettings(e) {
           if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -4396,7 +4410,7 @@
             googleSheetsUrl: (((document.getElementById('sy-gsheet') && document.getElementById('sy-gsheet').value) || '') || '').trim(),
             supabaseUrl: (((document.getElementById('sy-sb-url') && document.getElementById('sy-sb-url').value) || '') || '').trim(),
             supabaseKey: (((document.getElementById('sy-sb-key') && document.getElementById('sy-sb-key').value) || '') || '').trim(),
-            supabaseTable: (((document.getElementById('sy-sb-tbl') && document.getElementById('sy-sb-tbl').value) || 'ppa_app_state') || '').trim() || 'ppa_app_state',
+            supabaseTable: (((document.getElementById('sy-sb-tbl') && document.getElementById('sy-sb-tbl').value) || 'ppa_app_state') || '').trim(),
           };
           persistState(false);
           render();
@@ -4405,198 +4419,217 @@
         saveFirebaseConfig(e) {
           if (e && typeof e.preventDefault === 'function') e.preventDefault();
           if (state.role !== 'Admin') return;
-          state.syncConfig = {
-            ...state.syncConfig,
-            firebaseDbUrl: (((document.getElementById('fb-db-url') && document.getElementById('fb-db-url').value) || DEFAULT_FIREBASE_DB_URL) || '').trim() || DEFAULT_FIREBASE_DB_URL,
-            firebasePath: (((document.getElementById('fb-path') && document.getElementById('fb-path').value) || DEFAULT_FIREBASE_PATH) || '').trim() || DEFAULT_FIREBASE_PATH,
-          };
-          persistState(true);
+          state.syncConfig.firebaseDbUrl = (((document.getElementById('fb-db-url') && document.getElementById('fb-db-url').value) || DEFAULT_FIREBASE_DB_URL) || '').trim();
+          state.syncConfig.firebasePath = (((document.getElementById('fb-path') && document.getElementById('fb-path').value) || DEFAULT_FIREBASE_PATH) || '').trim();
+          persistState(false);
           render();
           showToast('Firebase Config Saved ✓');
         },
-        pushToFirebase() {
-          const dbUrl = ((state.syncConfig && state.syncConfig.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
-          const nodePath = ((state.syncConfig && state.syncConfig.firebasePath) || DEFAULT_FIREBASE_PATH).trim().replace(/^\/+|\/+$/g, '');
+        async pushToFirebase() {
+          const dbUrl = ((state.syncConfig.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL) || '').trim().replace(/\/+$/, '');
+          const nodePath = ((state.syncConfig.firebasePath || DEFAULT_FIREBASE_PATH) || '').trim().replace(/^\/+|\/+$/g, '');
           if (!dbUrl || typeof fetch !== 'function') {
-            showToast('Firebase URL unavailable.');
+            showToast('Enter Firebase Realtime Database URL.');
             return;
           }
-          fetch(`${dbUrl}/${nodePath}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ updatedAt: new Date().toISOString(), state: getSharedSnapshot() }),
-          })
-            .then((res) => {
-              if (!res.ok) throw new Error('Firebase push failed');
-              state.syncConfig.cloudStatus = 'Firebase Synced';
-              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
-              persistState(false);
-              render();
-              showToast('Firebase Push Complete ✓');
-            })
-            .catch(() => showToast('Firebase Push Failed'));
-        },
-        pullFromFirebase(silent) {
-          const dbUrl = ((state.syncConfig && state.syncConfig.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
-          const nodePath = ((state.syncConfig && state.syncConfig.firebasePath) || DEFAULT_FIREBASE_PATH).trim().replace(/^\/+|\/+$/g, '');
-          if (!dbUrl || typeof fetch !== 'function') {
-            if (!silent) showToast('Firebase URL unavailable.');
-            return;
-          }
-          fetch(`${dbUrl}/${nodePath}.json`)
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-              const snap = data && (data.state || data);
-              if (!snap || typeof snap !== 'object') {
-                if (!silent) showToast('No cloud data found.');
-                return;
-              }
-              const keepAuth = state.isAuthenticated;
-              const keepRole = state.role;
-              const keepUser = state.currentUser;
-              const keepTab = state.activeTab;
-              state = {
-                ...state,
-                branding: { ...state.branding, ...(snap.branding || {}) },
-                obaAccount: { ...state.obaAccount, ...(snap.obaAccount || {}) },
-                rawlaStructure: sanitizeRawlaStructure(snap.rawlaStructure || state.rawlaStructure),
-                features: { ...state.features, ...(snap.features || {}) },
-                santhaConfig: { ...state.santhaConfig, ...(snap.santhaConfig || {}) },
-                members: Array.isArray(snap.members) && snap.members.length ? snap.members : state.members,
-                events: Array.isArray(snap.events) ? snap.events : state.events,
-                announcements: Array.isArray(snap.announcements) ? snap.announcements : state.announcements,
-                gallery: Array.isArray(snap.gallery) ? snap.gallery : state.gallery,
-                isAuthenticated: keepAuth,
-                role: keepRole,
-                currentUser: keepUser,
-                activeTab: keepTab,
-              };
-              state.syncConfig.cloudStatus = 'Firebase Synced';
-              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
-              saveRawlaStructureToStorage(state.rawlaStructure);
-              persistState(false);
-              render();
-              if (!silent) showToast('Firebase Pull Complete ✓');
-            })
-            .catch(() => {
-              if (!silent) showToast('Firebase Pull Failed');
+          try {
+            const stamp = new Date().toISOString();
+            const res = await fetch(`${dbUrl}/${nodePath}.json?t=${Date.now()}`, {
+              method: 'PUT',
+              cache: 'no-store',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ updatedAt: stamp, state: getSharedSnapshot() }),
             });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            state.syncConfig.cloudStatus = 'Auto Sync Live';
+            state.syncConfig.lastRemoteUpdatedAt = stamp;
+            state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
+            persistState(false);
+            render();
+            showToast('Firebase Push Complete ✓');
+          } catch (_err) {
+            state.syncConfig.cloudStatus = 'Firebase Rule Blocked';
+            render();
+            showToast('Firebase sync failed. Check Database Rules (.read / .write = true).');
+          }
         },
-        pushSheets() {
-          const url = (state.syncConfig && state.syncConfig.googleSheetsUrl || '').trim();
-          if (!url) {
+        async pullFromFirebase(silent) {
+          if (isPushingCloud || isPullingCloud) return;
+          const dbUrl = ((state.syncConfig.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL) || '').trim().replace(/\/+$/, '');
+          const nodePath = ((state.syncConfig.firebasePath || DEFAULT_FIREBASE_PATH) || '').trim().replace(/^\/+|\/+$/g, '');
+          if (!dbUrl || typeof fetch !== 'function') {
+            if (!silent) showToast('Enter Firebase Realtime Database URL.');
+            return;
+          }
+          isPullingCloud = true;
+          try {
+            const res = await fetch(`${dbUrl}/${nodePath}.json?t=${Date.now()}`, {
+              cache: 'no-store',
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (data && data.state && typeof data.state === 'object') {
+              const incoming = data.state;
+              const remoteStamp = String(data.updatedAt || '');
+              const hasNewRemote = !remoteStamp || remoteStamp !== state.syncConfig.lastRemoteUpdatedAt;
+
+              if (hasNewRemote) {
+                state.branding = { ...state.branding, ...(incoming.branding || {}) };
+                state.obaAccount = { ...state.obaAccount, ...(incoming.obaAccount || {}) };
+                if (incoming.rawlaStructure) {
+                  state.rawlaStructure = saveRawlaStructureToStorage(incoming.rawlaStructure);
+                }
+                state.features = { ...state.features, ...(incoming.features || {}) };
+                state.santhaConfig = { ...state.santhaConfig, ...(incoming.santhaConfig || {}) };
+                if (Array.isArray(incoming.members) && incoming.members.length) {
+                  state.members = incoming.members.map((m) => {
+                    const yr = normalizeGradYear(m);
+                    return { ...m, gradYear: yr, batch: `Batch ${yr}` };
+                  });
+                }
+                if (Array.isArray(incoming.events)) state.events = incoming.events;
+                if (Array.isArray(incoming.announcements)) state.announcements = incoming.announcements;
+                if (Array.isArray(incoming.gallery)) state.gallery = incoming.gallery;
+                if (incoming.lastSyncedAt) state.lastSyncedAt = incoming.lastSyncedAt;
+                if (remoteStamp) state.syncConfig.lastRemoteUpdatedAt = remoteStamp;
+              }
+
+              state.syncConfig.cloudStatus = 'Auto Sync Live';
+              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
+              persistState(false);
+              if (hasNewRemote || !silent) {
+                render();
+              }
+              if (!silent) showToast('Firebase Pull Complete ✓');
+            } else {
+              state.syncConfig.cloudStatus = 'Auto Sync Live';
+              if (!silent) showToast('No remote data yet. Pushing local data...');
+              await window.appActions.pushToFirebase();
+            }
+          } catch (_err) {
+            state.syncConfig.cloudStatus = 'Firebase Rule Blocked';
+            if (!silent) showToast('Firebase pull failed. Enable .read: true in Firebase Rules.');
+          } finally {
+            isPullingCloud = false;
+          }
+        },
+        async pushSheets() {
+          const url = ((state.syncConfig.googleSheetsUrl || '') || '').trim();
+          if (!url || typeof fetch !== 'function') {
             showToast('Enter Google Sheets Webhook URL first.');
             return;
           }
-          if (typeof fetch !== 'function') return;
-          fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ updatedAt: new Date().toISOString(), snapshot: getSharedSnapshot() }),
-          })
-            .then(() => {
-              state.syncConfig.cloudStatus = 'Sheets Pushed';
-              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
-              persistState(false);
-              render();
-              showToast('Sent to Google Sheets ✓');
-            })
-            .catch(() => showToast('Sheets push error.'));
-        },
-        pushToSupabase(silent) {
-          const { supabaseUrl, supabaseKey, supabaseTable } = state.syncConfig || {};
-          if (!supabaseUrl || !supabaseKey || typeof fetch !== 'function') {
-            if (!silent) showToast('Enter Supabase URL & Key first.');
-            return;
-          }
-          const tbl = encodeURIComponent(supabaseTable || 'ppa_app_state');
-          const endpoint = `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${tbl}?id=eq.rawlathul-jamia-ppa`;
-          const payload = { id: 'rawlathul-jamia-ppa', updated_at: new Date().toISOString(), payload: getSharedSnapshot() };
-
-          fetch(endpoint, {
-            method: 'PATCH',
-            headers: {
-              apikey: supabaseKey,
-              Authorization: `Bearer ${supabaseKey}`,
-              'Content-Type': 'application/json',
-              Prefer: 'return=representation',
-            },
-            body: JSON.stringify(payload),
-          })
-            .then((r) => {
-              if (r.ok) return r.json().then((rows) => (Array.isArray(rows) && rows.length ? rows : Promise.reject(new Error('No row'))));
-              return Promise.reject(new Error('Patch failed'));
-            })
-            .catch(() =>
-              fetch(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${tbl}`, {
-                method: 'POST',
-                headers: {
-                  apikey: supabaseKey,
-                  Authorization: `Bearer ${supabaseKey}`,
-                  'Content-Type': 'application/json',
-                  Prefer: 'resolution=merge-duplicates',
-                },
-                body: JSON.stringify(payload),
-              })
-            )
-            .then((res) => {
-              if (!res.ok) throw new Error('Supabase write failed');
-              state.syncConfig.cloudStatus = 'Supabase Synced';
-              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
-              persistState(false);
-              if (!silent) {
-                render();
-                showToast('Supabase Push Complete ✓');
-              }
-            })
-            .catch(() => {
-              if (!silent) showToast('Supabase Push Failed');
+          try {
+            await fetch(url, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                branding: state.branding,
+                obaAccount: state.obaAccount,
+                rawlaStructure: sanitizeRawlaStructure(state.rawlaStructure),
+                santhaConfig: state.santhaConfig,
+                members: getSortedMembers(state.members),
+                events: state.events,
+                announcements: state.announcements,
+              }),
             });
+            state.syncConfig.cloudStatus = 'Sheets Synced';
+            persistState(false);
+            render();
+            showToast('Sent to Google Sheets ✓');
+          } catch (_err) {
+            showToast('Google Sheets push error.');
+          }
         },
-        pullFromSupabase() {
-          const { supabaseUrl, supabaseKey, supabaseTable } = state.syncConfig || {};
-          if (!supabaseUrl || !supabaseKey || typeof fetch !== 'function') {
-            showToast('Enter Supabase URL & Key first.');
+        async pushToSupabase(silent) {
+          const url = ((state.syncConfig.supabaseUrl || '') || '').trim().replace(/\/+$/, '');
+          const key = ((state.syncConfig.supabaseKey || '') || '').trim();
+          const tbl = ((state.syncConfig.supabaseTable || 'ppa_app_state') || '').trim();
+          if (!url || !key || typeof fetch !== 'function') {
+            if (!silent) showToast('Enter Supabase URL & Key.');
             return;
           }
-          const tbl = encodeURIComponent(supabaseTable || 'ppa_app_state');
-          const endpoint = `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${tbl}?id=eq.rawlathul-jamia-ppa&select=payload`;
-          fetch(endpoint, {
-            headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
-          })
-            .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Pull failed'))))
-            .then((rows) => {
-              const snap = rows && rows[0] && rows[0].payload;
-              if (!snap) {
-                showToast('No cloud snapshot found.');
-                return;
-              }
-              state = {
-                ...state,
-                branding: { ...state.branding, ...(snap.branding || {}) },
-                obaAccount: { ...state.obaAccount, ...(snap.obaAccount || {}) },
-                rawlaStructure: sanitizeRawlaStructure(snap.rawlaStructure || state.rawlaStructure),
-                features: { ...state.features, ...(snap.features || {}) },
-                santhaConfig: { ...state.santhaConfig, ...(snap.santhaConfig || {}) },
-                members: Array.isArray(snap.members) && snap.members.length ? snap.members : state.members,
-                events: Array.isArray(snap.events) ? snap.events : state.events,
-                announcements: Array.isArray(snap.announcements) ? snap.announcements : state.announcements,
-                gallery: Array.isArray(snap.gallery) ? snap.gallery : state.gallery,
-              };
-              state.syncConfig.cloudStatus = 'Supabase Synced';
-              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
-              saveRawlaStructureToStorage(state.rawlaStructure);
-              persistState(false);
+          try {
+            const res = await fetch(`${url}/rest/v1/${encodeURIComponent(tbl)}?on_conflict=id`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+                Prefer: 'resolution=merge-duplicates',
+              },
+              body: JSON.stringify({
+                id: 'rawlathul_jamia_ppa_main',
+                payload: getSharedSnapshot(),
+                updated_at: new Date().toISOString(),
+              }),
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            state.syncConfig.cloudStatus = 'Supabase Synced';
+            persistState(false);
+            if (!silent) {
               render();
-              showToast('Supabase Pull Complete ✓');
-            })
-            .catch(() => showToast('Supabase Pull Failed'));
+              showToast('Supabase Push Complete ✓');
+            }
+          } catch (_err) {
+            if (!silent) showToast('Supabase sync error.');
+          }
+        },
+        async pullFromSupabase() {
+          const url = ((state.syncConfig.supabaseUrl || '') || '').trim().replace(/\/+$/, '');
+          const key = ((state.syncConfig.supabaseKey || '') || '').trim();
+          const tbl = ((state.syncConfig.supabaseTable || 'ppa_app_state') || '').trim();
+          if (!url || !key || typeof fetch !== 'function') {
+            showToast('Enter Supabase URL & Key.');
+            return;
+          }
+          try {
+            const res = await fetch(`${url}/rest/v1/${encodeURIComponent(tbl)}?id=eq.rawlathul_jamia_ppa_main&select=payload`, {
+              headers: {
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+              },
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const rows = await res.json();
+            const incoming = rows && rows[0] && rows[0].payload;
+            if (!incoming || typeof incoming !== 'object') {
+              showToast('No remote record found.');
+              return;
+            }
+            state.branding = { ...state.branding, ...(incoming.branding || {}) };
+            state.obaAccount = { ...state.obaAccount, ...(incoming.obaAccount || {}) };
+            if (incoming.rawlaStructure) {
+              state.rawlaStructure = saveRawlaStructureToStorage(incoming.rawlaStructure);
+            }
+            state.features = { ...state.features, ...(incoming.features || {}) };
+            state.santhaConfig = { ...state.santhaConfig, ...(incoming.santhaConfig || {}) };
+            if (Array.isArray(incoming.members) && incoming.members.length) {
+              state.members = incoming.members.map((m) => {
+                const yr = normalizeGradYear(m);
+                return { ...m, gradYear: yr, batch: `Batch ${yr}` };
+              });
+            }
+            if (Array.isArray(incoming.events)) state.events = incoming.events;
+            if (Array.isArray(incoming.announcements)) state.announcements = incoming.announcements;
+            if (Array.isArray(incoming.gallery)) state.gallery = incoming.gallery;
+            state.syncConfig.cloudStatus = 'Supabase Pulled';
+            persistState(false);
+            render();
+            showToast('Supabase Pull Complete ✓');
+          } catch (_err) {
+            showToast('Supabase pull error.');
+          }
         },
         resetFactory() {
           if (state.role !== 'Admin') return;
+          const keepAuth = state.isAuthenticated;
+          const keepLang = state.lang;
           state = cloneDefault();
-          state.isAuthenticated = true;
+          state.isAuthenticated = keepAuth;
+          state.lang = keepLang;
           state.role = 'Admin';
           state.adminPanelOpen = true;
           saveRawlaStructureToStorage(state.rawlaStructure);
@@ -4608,46 +4641,74 @@
 
       function render() {
         applyDocumentProps();
-        const shell = document.getElementById('phone-shell');
-        if (!shell) return;
+        const root = document.getElementById('phone-shell');
+        if (!root) return;
 
         if (!state.isAuthenticated) {
-          shell.innerHTML = renderLogin();
+          root.innerHTML = renderLogin();
           return;
         }
 
-        let mainHtml = renderHome();
-        if (state.activeTab === 'members') mainHtml = renderMembers();
-        else if (state.activeTab === 'dues') mainHtml = renderDues();
-        else if (state.activeTab === 'menu') mainHtml = renderMenu();
+        let mainBody = '';
+        if (state.activeTab === 'home') mainBody = renderHome();
+        else if (state.activeTab === 'members') mainBody = renderMembers();
+        else if (state.activeTab === 'dues') mainBody = renderDues();
+        else mainBody = renderMenu();
 
-        shell.innerHTML = `
+        root.innerHTML = `
           ${renderHeader()}
-          <main class="scroll-area">${mainHtml}</main>
+          <main class="scroll-area">${mainBody}</main>
           ${renderBottomBar()}
-          ${renderStructureModal()}
           ${renderMemberModal()}
           ${renderDetailModal()}
+          ${renderStructureModal()}
           ${renderPinModal()}
           ${renderAdminCenter()}
           ${renderInstallModal()}
         `;
       }
 
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
         window.addEventListener('online', () => {
           state.isOnline = true;
           render();
+          window.appActions.pullFromFirebase(true);
         });
         window.addEventListener('offline', () => {
           state.isOnline = false;
           render();
         });
+        window.addEventListener('focus', () => {
+          window.appActions.pullFromFirebase(true);
+        });
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              window.appActions.pullFromFirebase(true);
+            }
+          });
+        }
+        window.addEventListener('storage', (evt) => {
+          if (!evt || evt.key === STORAGE_KEY || evt.key === RAWLA_STRUCTURE_STORAGE_KEY) {
+            const nextState = loadState();
+            state.rawlaStructure = nextState.rawlaStructure;
+            state.members = nextState.members;
+            state.obaAccount = nextState.obaAccount;
+            state.branding = nextState.branding;
+            state.santhaConfig = nextState.santhaConfig;
+            render();
+          }
+        });
       }
 
       render();
-      if (state.isAuthenticated && typeof fetch === 'function') {
-        window.appActions.pullFromFirebase(true);
+      if (state.syncConfig && state.syncConfig.firebaseDbUrl) {
+        setTimeout(() => window.appActions.pullFromFirebase(true), 250);
+        setInterval(() => {
+          if (state.isOnline) {
+            window.appActions.pullFromFirebase(true);
+          }
+        }, AUTO_SYNC_INTERVAL_MS);
       }
     })();
   </script>
