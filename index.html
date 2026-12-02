@@ -54,7 +54,6 @@
       justify-content: center;
     }
 
-    /* Full-App Rawlathul Jamiah Banner Backdrop */
     .banner-backdrop {
       position: fixed;
       inset: 0;
@@ -95,7 +94,6 @@
       );
     }
 
-    /* Mobile Phone Shell */
     .phone-shell {
       position: relative;
       z-index: 1;
@@ -169,7 +167,6 @@
       display: none;
     }
 
-    /* Header */
     .header {
       background: linear-gradient(135deg, rgba(4, 57, 39, 0.97), rgba(10, 92, 63, 0.96));
       color: #ffffff;
@@ -381,7 +378,6 @@
       flex-shrink: 0;
     }
 
-    /* O.B.A Bank Account Box */
     .oba-card {
       background: linear-gradient(135deg, #f4fbf7 0%, #fffdf2 100%);
       border: 1.5px solid rgba(10, 92, 63, 0.24);
@@ -412,7 +408,6 @@
       word-break: break-all;
     }
 
-    /* Rawla Administration Tree & Bearers Styles */
     .org-tree-box {
       background: linear-gradient(180deg, #f4fbf7 0%, #eaf6f0 100%);
       border: 1px solid rgba(10, 92, 63, 0.24);
@@ -518,7 +513,6 @@
       color: var(--text-main);
     }
 
-    /* Graduation Year Group Header & Filter Bar */
     .year-filter-strip {
       display: flex;
       align-items: center;
@@ -594,7 +588,6 @@
       flex-shrink: 0;
     }
 
-    /* Login Screen */
     .login-view {
       flex: 1;
       background: linear-gradient(180deg, rgba(4, 57, 39, 0.95) 0%, rgba(10, 92, 63, 0.94) 56%, rgba(4, 48, 32, 0.97) 100%);
@@ -675,7 +668,6 @@
       box-shadow: 0 4px 14px rgba(234, 179, 8, 0.35);
     }
 
-    /* Grids & Cards */
     .g2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -789,7 +781,6 @@
       border: 1px solid rgba(10, 92, 63, 0.12);
     }
 
-    /* Bottom Bar */
     .bottom-bar {
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
@@ -821,7 +812,6 @@
       font-weight: 800;
     }
 
-    /* Modals & Admin Center */
     .overlay {
       position: fixed;
       inset: 0;
@@ -957,7 +947,6 @@
   </style>
 </head>
 <body class="app-wrapper">
-  <!-- Full-App Rawlathul Jamiah Banner Backdrop -->
   <div class="banner-backdrop" aria-hidden="true">
     <div id="banner-backdrop-custom" class="banner-backdrop-custom"></div>
     <svg class="banner-backdrop-svg" viewBox="0 0 960 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -985,10 +974,7 @@
     <div class="banner-backdrop-veil"></div>
   </div>
 
-  <!-- 460px Mobile App Shell -->
   <div id="phone-shell" class="phone-shell"></div>
-
-  <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -999,6 +985,8 @@
       const RAWLA_STRUCTURE_STORAGE_KEY = 'ppa_rawla_admin_structure_v1';
       const DEFAULT_PIN = '2027';
       const BEARER_ADMIN_PIN = '2004';
+      const DEFAULT_FIREBASE_DB_URL = 'https://rawlathul-jamiah-oba-a7258-default-rtdb.firebaseio.com';
+      const DEFAULT_FIREBASE_PATH = 'rawlathul_jamia_ppa';
 
       const MONTHS_2027 = [
         { idx: '01', ta: 'ஜன', en: 'Jan', ar: 'يناير' },
@@ -1364,10 +1352,10 @@
           supabaseUrl: '',
           supabaseKey: '',
           supabaseTable: 'ppa_app_state',
-          firebaseDbUrl: '',
-          firebasePath: 'rawlathul_jamia_ppa',
+          firebaseDbUrl: DEFAULT_FIREBASE_DB_URL,
+          firebasePath: DEFAULT_FIREBASE_PATH,
           lastCloudSync: '',
-          cloudStatus: 'Local Sync',
+          cloudStatus: 'Firebase Ready',
         },
         members: [
           {
@@ -1515,7 +1503,7 @@
 
       const I18N = {
         ta: {
-          localSync: 'Local Sync',
+          localSync: 'Firebase Sync',
           loginHeading: 'உறுப்பினர் உள்நுழைவு | Member Login',
           loginSub: 'உங்கள் பெயர் மற்றும் தொலைபேசி எண்ணை உள்ளிட்டு உள்நுழையவும்',
           nameLabel: 'உங்கள் பெயர் / Full Name *',
@@ -1645,7 +1633,7 @@
           offlineState: 'Offline (Cache)',
         },
         en: {
-          localSync: 'Local Sync',
+          localSync: 'Firebase Sync',
           loginHeading: 'Member Login | உறுப்பினர் உள்நுழைவு',
           loginSub: 'Enter your name and phone number to sign in',
           nameLabel: 'Full Name *',
@@ -1775,7 +1763,7 @@
           offlineState: 'Offline (Cache)',
         },
         ar: {
-          localSync: 'مزامنة محلية',
+          localSync: 'مزامنة فايربيس',
           loginHeading: 'دخول الأعضاء | Member Login',
           loginSub: 'أدخل اسمك ورقم الهاتف لتسجيل الدخول',
           nameLabel: 'الاسم الكامل *',
@@ -1992,6 +1980,13 @@
             const yr = normalizeGradYear(m);
             return { ...m, gradYear: yr, batch: `Batch ${yr}` };
           });
+          const mergedSync = { ...base.syncConfig, ...(parsed.syncConfig || {}) };
+          if (!mergedSync.firebaseDbUrl) {
+            mergedSync.firebaseDbUrl = DEFAULT_FIREBASE_DB_URL;
+          }
+          if (!mergedSync.firebasePath) {
+            mergedSync.firebasePath = DEFAULT_FIREBASE_PATH;
+          }
           const mergedState = {
             ...base,
             ...parsed,
@@ -2000,7 +1995,7 @@
             obaAccount: { ...base.obaAccount, ...(parsed.obaAccount || {}) },
             features: { ...base.features, ...(parsed.features || {}) },
             santhaConfig: { ...base.santhaConfig, ...(parsed.santhaConfig || {}) },
-            syncConfig: { ...base.syncConfig, ...(parsed.syncConfig || {}) },
+            syncConfig: mergedSync,
             members: mergedMembers,
             events: Array.isArray(parsed.events) ? parsed.events : base.events,
             announcements: Array.isArray(parsed.announcements) ? parsed.announcements : base.announcements,
@@ -2019,6 +2014,21 @@
       saveRawlaStructureToStorage(state.rawlaStructure);
       let toastTimer = null;
 
+      function getSharedSnapshot() {
+        return {
+          branding: state.branding,
+          obaAccount: state.obaAccount,
+          rawlaStructure: sanitizeRawlaStructure(state.rawlaStructure),
+          features: state.features,
+          santhaConfig: state.santhaConfig,
+          members: state.members,
+          events: state.events,
+          announcements: state.announcements,
+          gallery: state.gallery,
+          lastSyncedAt: state.lastSyncedAt,
+        };
+      }
+
       function persistState(syncCloud) {
         try {
           const cleanStruct = sanitizeRawlaStructure(state.rawlaStructure);
@@ -2026,8 +2036,29 @@
           writeStorage(RAWLA_STRUCTURE_STORAGE_KEY, JSON.stringify(cleanStruct));
           writeStorage(STORAGE_KEY, JSON.stringify(state));
         } catch (_err) {}
-        if (syncCloud && state.syncConfig && state.syncConfig.supabaseUrl && state.syncConfig.supabaseKey && typeof fetch === 'function') {
-          window.appActions.pushToSupabase(true);
+
+        if (syncCloud && typeof fetch === 'function') {
+          const dbUrl = ((state.syncConfig && state.syncConfig.firebaseDbUrl) || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
+          const nodePath = ((state.syncConfig && state.syncConfig.firebasePath) || DEFAULT_FIREBASE_PATH).trim().replace(/^\/+|\/+$/g, '');
+          if (dbUrl && nodePath) {
+            fetch(`${dbUrl}/${nodePath}.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ updatedAt: new Date().toISOString(), state: getSharedSnapshot() }),
+            })
+              .then((res) => {
+                if (res.ok) {
+                  state.syncConfig.cloudStatus = 'Firebase Synced';
+                  state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
+                  writeStorage(STORAGE_KEY, JSON.stringify(state));
+                }
+              })
+              .catch(() => {});
+          }
+
+          if (state.syncConfig && state.syncConfig.supabaseUrl && state.syncConfig.supabaseKey) {
+            window.appActions.pushToSupabase(true);
+          }
         }
       }
 
@@ -2943,7 +2974,7 @@
                 <div style="font-size:14px;font-weight:800;color:var(--jamia-deep);">☁️ ${escapeAttr(t('menuSync'))}</div>
                 <button type="button" class="btn" style="padding:5px 9px;border-radius:9px;background:var(--jamia-soft);color:var(--jamia-deep);font-size:11px;font-weight:800;" onclick="window.appActions.setMenuSub(null)">✕</button>
               </div>
-              <div style="font-size:11.5px;color:var(--text-muted);">Local Sync: <strong>${escapeAttr(state.lastSyncedAt)}</strong> • Cloud: <strong>${escapeAttr(state.syncConfig.cloudStatus || 'Local Sync')}</strong></div>
+              <div style="font-size:11.5px;color:var(--text-muted);">Local Sync: <strong>${escapeAttr(state.lastSyncedAt)}</strong> • Cloud: <strong>${escapeAttr(state.syncConfig.cloudStatus || 'Firebase Sync')}</strong></div>
               <div class="g2">
                 <button type="button" class="btn" style="padding:10px;border-radius:12px;background:var(--jamia-dark);color:#fff;font-size:12px;font-weight:700;" onclick="window.appActions.exportJson()">⬇️ JSON Backup</button>
                 <button type="button" class="btn" style="padding:10px;border-radius:12px;background:#109662;color:#fff;font-size:12px;font-weight:700;" onclick="window.appActions.exportCsv()">📊 CSV Export</button>
@@ -3527,7 +3558,7 @@
             <div class="notice-card" style="display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;">
                 <span style="font-size:12px;font-weight:800;color:var(--jamia-deep);">Backup, CSV & Google Sheets TSV</span>
-                <span class="pill-tag">${escapeAttr(state.syncConfig.cloudStatus || 'Local Sync')}</span>
+                <span class="pill-tag">${escapeAttr(state.syncConfig.cloudStatus || 'Firebase Sync')}</span>
               </div>
               <div class="g2">
                 <button type="button" class="btn" style="padding:9px 6px;border-radius:11px;background:var(--jamia-dark);color:#fff;font-size:11px;font-weight:700;" onclick="window.appActions.exportJson()">⬇️ JSON Backup</button>
@@ -3582,19 +3613,19 @@
             </div>
 
             <form class="step-card" style="background:#fff;display:flex;flex-direction:column;gap:8px;" onsubmit="window.appActions.saveFirebaseConfig(event)">
-              <div style="font-size:12.5px;font-weight:800;color:var(--jamia-deep);">2. Firebase Realtime Database Cloud Sync (Free Tier)</div>
+              <div style="font-size:12.5px;font-weight:800;color:var(--jamia-deep);">2. Firebase Realtime Database Cloud Sync (Auto Active)</div>
               <div>
                 <label class="lbl" for="fb-db-url">Firebase Realtime Database URL</label>
-                <input id="fb-db-url" class="inp" type="url" value="${escapeAttr(state.syncConfig.firebaseDbUrl || '')}" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+                <input id="fb-db-url" class="inp" type="url" value="${escapeAttr(state.syncConfig.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL)}" placeholder="${escapeAttr(DEFAULT_FIREBASE_DB_URL)}" />
               </div>
               <div>
                 <label class="lbl" for="fb-path">Database Node Path</label>
-                <input id="fb-path" class="inp" type="text" value="${escapeAttr(state.syncConfig.firebasePath || 'rawlathul_jamia_ppa')}" />
+                <input id="fb-path" class="inp" type="text" value="${escapeAttr(state.syncConfig.firebasePath || DEFAULT_FIREBASE_PATH)}" />
               </div>
               <button type="submit" class="btn" style="padding:8px;border-radius:11px;background:var(--jamia-dark);color:#fff;font-size:11.5px;font-weight:800;">Save Firebase Config ✓</button>
               <div class="g2">
                 <button type="button" class="btn" style="padding:8px;border-radius:11px;background:var(--jamia-gold);color:#0d1c14;font-size:11.5px;font-weight:800;" onclick="window.appActions.pushToFirebase()">Firebase Push</button>
-                <button type="button" class="btn" style="padding:8px;border-radius:11px;background:var(--jamia-soft);color:var(--jamia-deep);font-size:11.5px;font-weight:800;" onclick="window.appActions.pullFromFirebase()">Firebase Pull</button>
+                <button type="button" class="btn" style="padding:8px;border-radius:11px;background:var(--jamia-soft);color:var(--jamia-deep);font-size:11.5px;font-weight:800;" onclick="window.appActions.pullFromFirebase(false)">Firebase Pull</button>
               </div>
             </form>
 
@@ -3812,6 +3843,7 @@
           state.activeTab = 'home';
           state.menuSubPanel = null;
           persistState(false);
+          window.appActions.pullFromFirebase(true);
           render();
           showToast('✓');
         },
@@ -3823,6 +3855,7 @@
           state.role = role === 'Admin' ? 'Admin' : 'Viewer';
           state.adminPanelOpen = false;
           persistState(false);
+          window.appActions.pullFromFirebase(true);
           render();
         },
         logout() {
@@ -3849,6 +3882,7 @@
           state.activeTab = tab;
           state.menuSubPanel = null;
           persistState(false);
+          window.appActions.pullFromFirebase(true);
           render();
         },
         setMenuSub(panel) {
@@ -3992,7 +4026,7 @@
           state.editingMemberId = null;
           persistState(true);
           render();
-          showToast('✓');
+          showToast(state.lang === 'en' ? 'Saved & Synced ✓' : 'சேமிக்கப்பட்டு Sync செய்யப்பட்டது ✓');
         },
         deleteMember(id) {
           if (state.role !== 'Admin') return;
@@ -4252,6 +4286,7 @@
           const now = new Date();
           state.lastSyncedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
           persistState(true);
+          window.appActions.pullFromFirebase(false);
           render();
           showToast('Synced ✓');
         },
@@ -4304,58 +4339,38 @@
                 role: 'Admin',
                 adminPanelOpen: true,
               };
-              persistState(false);
+              saveRawlaStructureToStorage(state.rawlaStructure);
+              persistState(true);
               render();
-              showToast('Restored ✓');
+              showToast('Backup Restored ✓');
             } catch (_err) {
               showToast('Invalid JSON file.');
             }
           };
           reader.readAsText(file);
         },
-        buildRows() {
-          const { monthlyFee, annualFee } = computeFinance();
-          return getSortedMembers(state.members).map((m) => {
-            const paidCount = Array.isArray(m.paidMonths) ? m.paidMonths.length : 0;
-            const paidAmt = paidCount * monthlyFee;
-            const balAmt = Math.max(0, annualFee - paidAmt);
-            return {
-              gradYear: normalizeGradYear(m),
-              batch: m.batch || `Batch ${normalizeGradYear(m)}`,
-              nameTa: ensureTamilAlJamii(m.nameTa),
-              nameEn: autoLocalize(m.nameTa, 'en', m.nameEn, true),
-              nameAr: autoLocalize(m.nameTa, 'ar', m.nameAr, true),
-              cityTa: m.cityTa || '',
-              cityEn: m.cityEn || '',
-              phone: m.phone || '',
-              whatsapp: m.whatsapp || m.phone || '',
-              professionTa: m.professionTa || '',
-              higherStudiesTa: m.higherStudiesTa || '',
-              extraInfoTa: m.extraInfoTa || '',
-              paidMonths: (m.paidMonths || []).join('; '),
-              paidLKR: paidAmt,
-              balanceLKR: balAmt,
-            };
-          });
-        },
         exportCsv() {
           try {
             if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-              showToast('CSV export unsupported in this view.');
+              showToast('CSV export unsupported here.');
               return;
             }
-            const rows = window.appActions.buildRows();
-            const headers = ['Graduation Year', 'Batch', 'Name (TA)', 'Name (EN)', 'Name (AR)', 'City (TA)', 'City (EN)', 'Mobile', 'WhatsApp', 'Profession', 'Higher Studies', 'Extra Info', 'Paid Months', 'Paid LKR', 'Balance LKR'];
-            const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-            const lines = [headers.map(esc).join(',')];
-            for (const r of rows) {
-              lines.push([r.gradYear, r.batch, r.nameTa, r.nameEn, r.nameAr, r.cityTa, r.cityEn, r.phone, r.whatsapp, r.professionTa, r.higherStudiesTa, r.extraInfoTa, r.paidMonths, r.paidLKR, r.balanceLKR].map(esc).join(','));
-            }
-            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const { monthlyFee, annualFee } = computeFinance();
+            const headers = ['Name (TA)', 'Name (EN)', 'Name (AR)', 'Graduation Year', 'Batch', 'City', 'Phone', 'WhatsApp', 'Profession', 'Higher Studies', 'Paid (LKR)', 'Balance (LKR)'];
+            const rows = getSortedMembers(state.members).map((m) => {
+              const yr = normalizeGradYear(m);
+              const paid = (Array.isArray(m.paidMonths) ? m.paidMonths.length : 0) * monthlyFee;
+              const bal = Math.max(0, annualFee - paid);
+              return [m.nameTa, m.nameEn, m.nameAr, yr, `Batch ${yr}`, m.cityTa, m.phone, m.whatsapp, m.professionTa, m.higherStudiesTa, paid, bal].map(
+                (cell) => `"${String(cell || '').replace(/"/g, '""')}"`
+              );
+            });
+            const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `rawlathul-jamia-ppa-alims-2027.csv`;
+            a.download = `rawlathul-jamia-ppa-members-${Date.now()}.csv`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -4366,49 +4381,71 @@
           }
         },
         copySheetsTsv() {
-          const rows = window.appActions.buildRows();
-          const headers = ['Graduation Year', 'Batch', 'Name (TA)', 'Name (EN)', 'Name (AR)', 'City (TA)', 'City (EN)', 'Mobile', 'WhatsApp', 'Profession', 'Higher Studies', 'Extra Info', 'Paid Months', 'Paid LKR', 'Balance LKR'];
-          const tsv = [headers.join('\t')].concat(rows.map((r) => [r.gradYear, r.batch, r.nameTa, r.nameEn, r.nameAr, r.cityTa, r.cityEn, r.phone, r.whatsapp, r.professionTa, r.higherStudiesTa, r.extraInfoTa, r.paidMonths, r.paidLKR, r.balanceLKR].join('\t'))).join('\n');
-          window.appActions.copyText(tsv, 'Sheets TSV Copied ✓');
+          const { monthlyFee, annualFee } = computeFinance();
+          const lines = [
+            ['Name (TA)', 'Name (EN)', 'Graduation Year', 'City', 'Phone', 'Paid (LKR)', 'Balance (LKR)'].join('\t'),
+            ...getSortedMembers(state.members).map((m) => {
+              const yr = normalizeGradYear(m);
+              const paid = (Array.isArray(m.paidMonths) ? m.paidMonths.length : 0) * monthlyFee;
+              const bal = Math.max(0, annualFee - paid);
+              return [m.nameTa, m.nameEn, yr, m.cityTa, m.phone, paid, bal].join('\t');
+            }),
+          ].join('\n');
+          window.appActions.copyText(lines, 'Google Sheets TSV copied ✓');
         },
         saveSyncSettings(e) {
           if (e && typeof e.preventDefault === 'function') e.preventDefault();
           if (state.role !== 'Admin') return;
-          state.syncConfig = {
-            ...state.syncConfig,
-            googleSheetsUrl: (((document.getElementById('sy-gsheet') && document.getElementById('sy-gsheet').value) || '') || '').trim(),
-            supabaseUrl: (((document.getElementById('sy-sb-url') && document.getElementById('sy-sb-url').value) || '') || '').trim().replace(/\/+$/, ''),
-            supabaseKey: (((document.getElementById('sy-sb-key') && document.getElementById('sy-sb-key').value) || '') || '').trim(),
-            supabaseTable: (((document.getElementById('sy-sb-tbl') && document.getElementById('sy-sb-tbl').value) || 'ppa_app_state') || '').trim() || 'ppa_app_state',
-          };
+          state.syncConfig.googleSheetsUrl = (((document.getElementById('sy-gsheet') && document.getElementById('sy-gsheet').value) || '') || '').trim();
+          state.syncConfig.supabaseUrl = (((document.getElementById('sy-sb-url') && document.getElementById('sy-sb-url').value) || '') || '').trim();
+          state.syncConfig.supabaseKey = (((document.getElementById('sy-sb-key') && document.getElementById('sy-sb-key').value) || '') || '').trim();
+          state.syncConfig.supabaseTable = ((((document.getElementById('sy-sb-tbl') && document.getElementById('sy-sb-tbl').value) || 'ppa_app_state') || '').trim()) || 'ppa_app_state';
           persistState(false);
           render();
           showToast('Cloud Config Saved ✓');
         },
+        pushSheets() {
+          const url = (state.syncConfig.googleSheetsUrl || '').trim();
+          if (!url) {
+            showToast('Enter Google Sheets Webhook URL first.');
+            return;
+          }
+          if (typeof fetch !== 'function') return;
+          fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updatedAt: new Date().toISOString(), state: getSharedSnapshot() }),
+          })
+            .then(() => {
+              state.syncConfig.cloudStatus = 'Sheets Pushed';
+              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
+              persistState(false);
+              render();
+              showToast('Pushed to Google Sheets ✓');
+            })
+            .catch(() => showToast('Sheets request failed.'));
+        },
         saveFirebaseConfig(e) {
           if (e && typeof e.preventDefault === 'function') e.preventDefault();
           if (state.role !== 'Admin') return;
-          state.syncConfig = {
-            ...state.syncConfig,
-            firebaseDbUrl: (((document.getElementById('fb-db-url') && document.getElementById('fb-db-url').value) || '') || '').trim().replace(/\/+$/, ''),
-            firebasePath: (((document.getElementById('fb-path') && document.getElementById('fb-path').value) || 'rawlathul_jamia_ppa') || '').trim() || 'rawlathul_jamia_ppa',
-          };
-          persistState(false);
+          state.syncConfig.firebaseDbUrl = (((document.getElementById('fb-db-url') && document.getElementById('fb-db-url').value) || DEFAULT_FIREBASE_DB_URL) || '').trim().replace(/\/+$/, '') || DEFAULT_FIREBASE_DB_URL;
+          state.syncConfig.firebasePath = (((document.getElementById('fb-path') && document.getElementById('fb-path').value) || DEFAULT_FIREBASE_PATH) || '').trim().replace(/^\/+|\/+$/g, '') || DEFAULT_FIREBASE_PATH;
+          persistState(true);
           render();
           showToast('Firebase Config Saved ✓');
         },
         pushToFirebase() {
-          if (typeof fetch !== 'function') return;
-          const dbUrl = (state.syncConfig.firebaseDbUrl || '').trim().replace(/\/+$/, '');
-          const nodePath = (state.syncConfig.firebasePath || 'rawlathul_jamia_ppa').trim().replace(/^\/+|\/+$/g, '');
-          if (!dbUrl) {
+          const dbUrl = ((state.syncConfig.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL) || '').trim().replace(/\/+$/, '');
+          const nodePath = ((state.syncConfig.firebasePath || DEFAULT_FIREBASE_PATH) || '').trim().replace(/^\/+|\/+$/g, '') || DEFAULT_FIREBASE_PATH;
+          if (!dbUrl || typeof fetch !== 'function') {
             showToast('Enter Firebase Realtime Database URL.');
             return;
           }
           fetch(`${dbUrl}/${nodePath}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ updatedAt: new Date().toISOString(), state }),
+            body: JSON.stringify({ updatedAt: new Date().toISOString(), state: getSharedSnapshot() }),
           })
             .then((res) => {
               if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -4416,16 +4453,15 @@
               state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
               persistState(false);
               render();
-              showToast('Firebase Push ✓');
+              showToast('Pushed to Firebase Realtime DB ✓');
             })
-            .catch(() => showToast('Firebase Push failed. Check DB URL & rules.'));
+            .catch(() => showToast('Firebase push error. Check Rules / URL.'));
         },
-        pullFromFirebase() {
-          if (typeof fetch !== 'function') return;
-          const dbUrl = (state.syncConfig.firebaseDbUrl || '').trim().replace(/\/+$/, '');
-          const nodePath = (state.syncConfig.firebasePath || 'rawlathul_jamia_ppa').trim().replace(/^\/+|\/+$/g, '');
-          if (!dbUrl) {
-            showToast('Enter Firebase Realtime Database URL.');
+        pullFromFirebase(silent) {
+          const dbUrl = ((state.syncConfig.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL) || '').trim().replace(/\/+$/, '');
+          const nodePath = ((state.syncConfig.firebasePath || DEFAULT_FIREBASE_PATH) || '').trim().replace(/^\/+|\/+$/g, '') || DEFAULT_FIREBASE_PATH;
+          if (!dbUrl || typeof fetch !== 'function') {
+            if (!silent) showToast('Enter Firebase Realtime Database URL.');
             return;
           }
           fetch(`${dbUrl}/${nodePath}.json`)
@@ -4436,99 +4472,111 @@
             .then((data) => {
               const incoming = data && data.state ? data.state : data;
               if (!incoming || typeof incoming !== 'object') {
-                showToast('No Firebase data found.');
+                if (!silent) showToast('No Firebase data found yet.');
                 return;
               }
-              state = {
-                ...cloneDefault(),
-                ...incoming,
-                currentUser: { ...DEFAULT_STATE.currentUser, ...(incoming.currentUser || {}) },
-                branding: { ...DEFAULT_STATE.branding, ...(incoming.branding || {}) },
-                obaAccount: { ...DEFAULT_STATE.obaAccount, ...(incoming.obaAccount || {}) },
-                rawlaStructure: sanitizeRawlaStructure(incoming.rawlaStructure || loadRawlaStructure(incoming)),
-                features: { ...DEFAULT_STATE.features, ...(incoming.features || {}) },
-                santhaConfig: { ...DEFAULT_STATE.santhaConfig, ...(incoming.santhaConfig || {}) },
-                syncConfig: { ...state.syncConfig, ...(incoming.syncConfig || {}), firebaseDbUrl: dbUrl, firebasePath: nodePath, cloudStatus: 'Firebase Synced' },
-                members: Array.isArray(incoming.members) && incoming.members.length ? incoming.members : state.members,
-                events: Array.isArray(incoming.events) ? incoming.events : state.events,
-                announcements: Array.isArray(incoming.announcements) ? incoming.announcements : state.announcements,
-                gallery: Array.isArray(incoming.gallery) ? incoming.gallery : state.gallery,
-                isAuthenticated: true,
-                role: state.role,
-                adminPanelOpen: state.adminPanelOpen,
-              };
-              persistState(false);
-              render();
-              showToast('Firebase Pull ✓');
-            })
-            .catch(() => showToast('Firebase Pull failed. Check DB URL & rules.'));
-        },
-        pushSheets() {
-          if (typeof fetch !== 'function') return;
-          const url = (state.syncConfig.googleSheetsUrl || '').trim();
-          if (!url) {
-            showToast('Enter Google Sheets Web App URL.');
-            return;
-          }
-          fetch(url, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ app: 'Rawlathul Jamia P.P.A', syncedAt: new Date().toISOString(), rows: window.appActions.buildRows() }),
-          })
-            .then(() => {
-              state.syncConfig.cloudStatus = 'Sheets Synced';
+              const prevMembersJson = JSON.stringify(state.members);
+              const prevStructJson = JSON.stringify(state.rawlaStructure);
+              const prevSanthaJson = JSON.stringify(state.santhaConfig);
+
+              if (Array.isArray(incoming.members)) {
+                state.members = incoming.members.map((m) => {
+                  const yr = normalizeGradYear(m);
+                  return { ...m, gradYear: yr, batch: `Batch ${yr}` };
+                });
+              }
+              if (incoming.branding) state.branding = { ...state.branding, ...incoming.branding };
+              if (incoming.obaAccount) state.obaAccount = { ...state.obaAccount, ...incoming.obaAccount };
+              if (incoming.santhaConfig) state.santhaConfig = { ...state.santhaConfig, ...incoming.santhaConfig };
+              if (incoming.features) state.features = { ...state.features, ...incoming.features };
+              if (Array.isArray(incoming.events)) state.events = incoming.events;
+              if (Array.isArray(incoming.announcements)) state.announcements = incoming.announcements;
+              if (Array.isArray(incoming.gallery)) state.gallery = incoming.gallery;
+              if (incoming.rawlaStructure) {
+                state.rawlaStructure = saveRawlaStructureToStorage(incoming.rawlaStructure);
+              }
+              state.syncConfig.cloudStatus = 'Firebase Synced';
               state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
               persistState(false);
-              render();
-              showToast('Sheets Push Sent ✓');
+
+              const changed =
+                prevMembersJson !== JSON.stringify(state.members) ||
+                prevStructJson !== JSON.stringify(state.rawlaStructure) ||
+                prevSanthaJson !== JSON.stringify(state.santhaConfig);
+
+              if (changed || !silent) {
+                render();
+              }
+              if (!silent) showToast('Pulled from Firebase Realtime DB ✓');
             })
-            .catch(() => showToast('Sheets Push failed.'));
+            .catch(() => {
+              if (!silent) showToast('Firebase pull error. Check Rules / URL.');
+            });
         },
         pushToSupabase(silent) {
-          if (typeof fetch !== 'function') return;
           const baseUrl = (state.syncConfig.supabaseUrl || '').trim().replace(/\/+$/, '');
           const apiKey = (state.syncConfig.supabaseKey || '').trim();
           const table = (state.syncConfig.supabaseTable || 'ppa_app_state').trim();
-          if (!baseUrl || !apiKey) {
-            if (!silent) showToast('Enter Supabase URL & Anon Key.');
+          if (!baseUrl || !apiKey || typeof fetch !== 'function') {
+            if (!silent) showToast('Enter Supabase URL & Anon Key first.');
             return;
           }
-          fetch(`${baseUrl}/rest/v1/${table}?on_conflict=id`, {
-            method: 'POST',
+          fetch(`${baseUrl}/rest/v1/${encodeURIComponent(table)}?id=eq.main`, {
+            method: 'PATCH',
             headers: {
-              'Content-Type': 'application/json',
               apikey: apiKey,
               Authorization: `Bearer ${apiKey}`,
-              Prefer: 'resolution=merge-duplicates',
+              'Content-Type': 'application/json',
+              Prefer: 'return=representation',
             },
-            body: JSON.stringify([{ id: 'rawla_jamia_ppa_main', updated_at: new Date().toISOString(), payload: state }]),
+            body: JSON.stringify({ payload: getSharedSnapshot(), updated_at: new Date().toISOString() }),
           })
             .then((res) => {
               if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            })
+            .then((rows) => {
+              if (Array.isArray(rows) && rows.length > 0) return rows;
+              return fetch(`${baseUrl}/rest/v1/${encodeURIComponent(table)}`, {
+                method: 'POST',
+                headers: {
+                  apikey: apiKey,
+                  Authorization: `Bearer ${apiKey}`,
+                  'Content-Type': 'application/json',
+                  Prefer: 'return=representation',
+                },
+                body: JSON.stringify({ id: 'main', payload: getSharedSnapshot(), updated_at: new Date().toISOString() }),
+              }).then((r) => {
+                if (!r.ok) throw new Error('Insert HTTP ' + r.status);
+                return r.json();
+              });
+            })
+            .then(() => {
               state.syncConfig.cloudStatus = 'Supabase Synced';
               state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
               persistState(false);
               if (!silent) {
                 render();
-                showToast('Supabase Push ✓');
+                showToast('Pushed to Supabase ✓');
               }
             })
             .catch(() => {
-              if (!silent) showToast('Supabase Push failed.');
+              if (!silent) showToast('Supabase sync error. Check URL/Key/Table.');
             });
         },
         pullFromSupabase() {
-          if (typeof fetch !== 'function') return;
           const baseUrl = (state.syncConfig.supabaseUrl || '').trim().replace(/\/+$/, '');
           const apiKey = (state.syncConfig.supabaseKey || '').trim();
           const table = (state.syncConfig.supabaseTable || 'ppa_app_state').trim();
-          if (!baseUrl || !apiKey) {
-            showToast('Enter Supabase URL & Anon Key.');
+          if (!baseUrl || !apiKey || typeof fetch !== 'function') {
+            showToast('Enter Supabase URL & Anon Key first.');
             return;
           }
-          fetch(`${baseUrl}/rest/v1/${table}?id=eq.rawla_jamia_ppa_main&select=payload`, {
-            headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` },
+          fetch(`${baseUrl}/rest/v1/${encodeURIComponent(table)}?id=eq.main&select=payload`, {
+            headers: {
+              apikey: apiKey,
+              Authorization: `Bearer ${apiKey}`,
+            },
           })
             .then((res) => {
               if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -4536,43 +4584,41 @@
             })
             .then((rows) => {
               const incoming = rows && rows[0] && rows[0].payload;
-              if (!incoming || typeof incoming !== 'object') {
-                showToast('No cloud record found.');
+              if (!incoming) {
+                showToast('No cloud row found yet.');
                 return;
               }
-              state = {
-                ...cloneDefault(),
-                ...incoming,
-                currentUser: { ...DEFAULT_STATE.currentUser, ...(incoming.currentUser || {}) },
-                branding: { ...DEFAULT_STATE.branding, ...(incoming.branding || {}) },
-                obaAccount: { ...DEFAULT_STATE.obaAccount, ...(incoming.obaAccount || {}) },
-                rawlaStructure: sanitizeRawlaStructure(incoming.rawlaStructure || loadRawlaStructure(incoming)),
-                features: { ...DEFAULT_STATE.features, ...(incoming.features || {}) },
-                santhaConfig: { ...DEFAULT_STATE.santhaConfig, ...(incoming.santhaConfig || {}) },
-                syncConfig: { ...state.syncConfig, ...(incoming.syncConfig || {}), supabaseUrl: baseUrl, supabaseKey: apiKey, supabaseTable: table, cloudStatus: 'Supabase Synced' },
-                members: Array.isArray(incoming.members) && incoming.members.length ? incoming.members : state.members,
-                events: Array.isArray(incoming.events) ? incoming.events : state.events,
-                announcements: Array.isArray(incoming.announcements) ? incoming.announcements : state.announcements,
-                gallery: Array.isArray(incoming.gallery) ? incoming.gallery : state.gallery,
-                isAuthenticated: true,
-                role: state.role,
-                adminPanelOpen: state.adminPanelOpen,
-              };
+              if (Array.isArray(incoming.members)) state.members = incoming.members;
+              if (incoming.branding) state.branding = { ...state.branding, ...incoming.branding };
+              if (incoming.obaAccount) state.obaAccount = { ...state.obaAccount, ...incoming.obaAccount };
+              if (incoming.santhaConfig) state.santhaConfig = { ...state.santhaConfig, ...incoming.santhaConfig };
+              if (incoming.features) state.features = { ...state.features, ...incoming.features };
+              if (Array.isArray(incoming.events)) state.events = incoming.events;
+              if (Array.isArray(incoming.announcements)) state.announcements = incoming.announcements;
+              if (Array.isArray(incoming.gallery)) state.gallery = incoming.gallery;
+              if (incoming.rawlaStructure) {
+                state.rawlaStructure = saveRawlaStructureToStorage(incoming.rawlaStructure);
+              }
+              state.syncConfig.cloudStatus = 'Supabase Synced';
+              state.syncConfig.lastCloudSync = new Date().toLocaleTimeString();
               persistState(false);
               render();
-              showToast('Supabase Pull ✓');
+              showToast('Pulled from Supabase ✓');
             })
-            .catch(() => showToast('Supabase Pull failed.'));
+            .catch(() => showToast('Supabase pull error. Check table/policy.'));
         },
         resetFactory() {
-          state = cloneDefault();
-          state.rawlaStructure = JSON.parse(JSON.stringify(DEFAULT_RAWLA_STRUCTURE));
-          state.isAuthenticated = true;
-          state.role = 'Admin';
-          state.adminPanelOpen = true;
+          if (state.role !== 'Admin') return;
+          const fresh = cloneDefault();
+          fresh.isAuthenticated = true;
+          fresh.role = 'Admin';
+          fresh.adminPanelOpen = true;
+          fresh.lang = state.lang;
+          state = fresh;
+          saveRawlaStructureToStorage(state.rawlaStructure);
           persistState(false);
           render();
-          showToast('Reset Complete ✓');
+          showToast('Reset to Default ✓');
         },
       };
 
@@ -4586,11 +4632,10 @@
           return;
         }
 
-        let pageHtml = '';
+        let pageHtml = renderHome();
         if (state.activeTab === 'members') pageHtml = renderMembers();
         else if (state.activeTab === 'dues') pageHtml = renderDues();
         else if (state.activeTab === 'menu') pageHtml = renderMenu();
-        else pageHtml = renderHome();
 
         shell.innerHTML =
           renderHeader() +
@@ -4604,18 +4649,20 @@
           renderInstallModal();
       }
 
-      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-        window.addEventListener('online', () => {
+      if (typeof window !== 'undefined') {
+        window.addEventListener('online', function () {
           state.isOnline = true;
+          window.appActions.pullFromFirebase(true);
           render();
         });
-        window.addEventListener('offline', () => {
+        window.addEventListener('offline', function () {
           state.isOnline = false;
           render();
         });
       }
 
       render();
+      window.appActions.pullFromFirebase(true);
     })();
   </script>
 </body>
